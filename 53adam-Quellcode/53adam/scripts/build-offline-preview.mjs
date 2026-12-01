@@ -1,0 +1,16 @@
+import {readFile,readdir,writeFile} from 'node:fs/promises'
+
+const dist=new URL('../dist/',import.meta.url)
+const output=process.argv[2]||new URL('../53adam-Vorschau.html',import.meta.url)
+let html=await readFile(new URL('index.html',dist),'utf8')
+const script=html.match(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/)
+const stylesheet=html.match(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/)
+if(!script||!stylesheet)throw new Error('Zuerst npm run build ausführen.')
+const load=path=>readFile(new URL(path.replace(/^\//,''),dist),'utf8')
+const [js,css]=await Promise.all([load(script[1]),load(stylesheet[1])])
+const mediaDirectory=new URL('media/',dist)
+const names=await readdir(mediaDirectory)
+const media=Object.fromEntries(await Promise.all(names.map(async name=>['/media/'+name,(await readFile(new URL(name,mediaDirectory))).toString('base64')])))
+html=html.replace(stylesheet[0],()=>'<style>'+css+'</style>')
+html=html.replace(script[0],()=>'<script>window.archivePreviewMedia='+JSON.stringify(media)+'</script><script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
+await writeFile(output,html,'utf8')

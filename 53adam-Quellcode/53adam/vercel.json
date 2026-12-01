@@ -1,0 +1,1 @@
+{"framework":"vite","rewrites":[{"source":"/admin","destination":"/index.html"},{"source":"/beats/:id","destination":"/index.html"}]}
